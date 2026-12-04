@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 芯片本体 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M36,36h36v36h-36z" />
+    <!-- 芯片内部 -->
+    <path android:fillColor="#1E88E5" android:pathData="M42,42h24v24h-24z" />
+    <!-- 向下箭头(写入) -->
+    <path android:fillColor="#FFFFFF" android:pathData="M50,47H58V55H63L54,66L45,55H50Z" />
+    <!-- 左右引脚 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M30,42h6v4h-6zM30,52h6v4h-6zM30,62h6v4h-6z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M72,42h6v4h-6zM72,52h6v4h-6zM72,62h6v4h-6z" />
+    <!-- 上下引脚 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M42,30h4v6h-4zM52,30h4v6h-4zM62,30h4v6h-4z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M42,72h4v6h-4zM52,72h4v6h-4zM62,72h4v6h-4z" />
+</vector>
