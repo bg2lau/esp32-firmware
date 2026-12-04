@@ -285,7 +285,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun setProgress(pct: Int) {
+    private fun updateFlashProgress(pct: Int) {
         runOnUiThread { progress.progress = pct.coerceIn(0, 100) }
     }
 
@@ -327,7 +327,7 @@ class MainActivity : Activity() {
         val base = baseInput.text.toString().trim().ifEmpty { PlayApi.DEFAULT_BASE }.trimEnd('/')
         scope.launch {
             setBusy(true)
-            setProgress(0)
+            updateFlashProgress(0)
             try {
                 val saved = withContext(Dispatchers.IO) {
                     val fw = PlayApi.resolve(base, link) { m -> log(m) }
@@ -340,7 +340,7 @@ class MainActivity : Activity() {
                             val pct = (done * 100 / total).toInt()
                             if (pct != last) {
                                 last = pct
-                                setProgress(pct)
+                                updateFlashProgress(pct)
                             }
                         }
                     }
@@ -364,7 +364,7 @@ class MainActivity : Activity() {
             } catch (e: Throwable) {
                 log("✘ ${e.message ?: e.toString()}")
             } finally {
-                setProgress(0)
+                updateFlashProgress(0)
                 setBusy(false)
             }
         }
@@ -545,7 +545,7 @@ class MainActivity : Activity() {
         val force = forceCheck.isChecked
         scope.launch {
             setBusy(true)
-            setProgress(0)
+            updateFlashProgress(0)
             try {
                 withContext(Dispatchers.IO) {
                     val s = ensureSession()
@@ -577,10 +577,10 @@ class MainActivity : Activity() {
                         val pct = (done.toLong() * 100 / total).toInt()
                         if (pct != last) {
                             last = pct
-                            setProgress(pct)
+                            updateFlashProgress(pct)
                         }
                     }
-                    setProgress(100)
+                    updateFlashProgress(100)
                     loader.verify(slot.offset, data)
                     loader.hardReset()
                 }
@@ -589,7 +589,7 @@ class MainActivity : Activity() {
                 log("✘ 刷入失败:${e.message ?: e.toString()}")
             } finally {
                 closeSession()
-                setProgress(0)
+                updateFlashProgress(0)
                 setBusy(false)
             }
         }
