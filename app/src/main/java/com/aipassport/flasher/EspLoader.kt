@@ -117,7 +117,7 @@ class EspLoader(private val io: SerialIo, private val log: (String) -> Unit) {
         const val DEFAULT_TIMEOUT = 3000
         const val SYNC_TIMEOUT = 100
         const val ERASE_REGION_TIMEOUT_PER_MB = 30
-        const val MD5_TIMEOUT_PER_MB = 8
+        const val MD5_TIMEOUT_PER_MB = 20
         const val CHIP_DETECT_MAGIC_REG = 0x40001000
         private val C3_MAGICS = longArrayOf(0x6921506FL, 0x1B31506FL, 0x4881606FL, 0x4361606FL)
 
@@ -141,6 +141,31 @@ class EspLoader(private val io: SerialIo, private val log: (String) -> Unit) {
         fun timeoutPerMb(secondsPerMb: Int, sizeBytes: Int): Int {
             val t = secondsPerMb * 1000L * sizeBytes / 1_000_000L
             return maxOf(t.toInt(), DEFAULT_TIMEOUT)
+        }
+
+        /**
+         * 解析 SPI_FLASH_MD5 的应答数据。老 ROM 返回 16 字节二进制 MD5,新 ROM(如 ESP32-C3)和 stub
+         * 返回 32 个 ASCII 十六进制字符;后面跟 2 或 4 字节状态(第 1 字节非 0 即失败,第 2 字节为错误码)。
+         * 注意:不能按"固定 16 字节载荷"取状态——32 字符 ASCII 的第 17 个字符会被误当成错误码
+         * (例如 'd' = 0x64)。
+         */
+        fun parseMd5Response(data: ByteArray): String {
+            if (data.size in 2..4 && data[0].toInt() != 0) {
+                throw EspException("计算 MD5 失败:" + errorText(Bytes.u8(data, 1)))
+            }
+            val payload = when (data.size) {
+                18, 20 -> 16
+                34, 36 -> 32
+                else -> throw EspException("计算 MD5 失败:应答长度异常(${data.size} 字节)")
+            }
+            if (data[payload].toInt() != 0) {
+                throw EspException("计算 MD5 失败:" + errorText(Bytes.u8(data, payload + 1)))
+            }
+            return if (payload == 16) {
+                Bytes.hex(data.copyOf(16))
+            } else {
+                String(data, 0, 32, Charsets.US_ASCII).lowercase()
+            }
         }
 
         fun errorText(code: Int): String = when (code) {
@@ -286,20 +311,11 @@ class EspLoader(private val io: SerialIo, private val log: (String) -> Unit) {
     }
 
     fun md5Region(offset: Int, size: Int): String {
-        var lastErr: EspException? = null
-        for (attempt in 0 until 2) {
-            try {
-                val r = checkCommand(
-                    "计算 MD5", ESP_SPI_FLASH_MD5, le(offset, size, 0, 0),
-                    payloadLen = 16, timeoutMs = timeoutPerMb(MD5_TIMEOUT_PER_MB, size),
-                )
-                return Bytes.hex(r.data)
-            } catch (e: EspException) {
-                lastErr = e
-                sleep(80)
-            }
-        }
-        throw lastErr ?: EspException("计算 MD5 失败")
+        val r = command(
+            ESP_SPI_FLASH_MD5, le(offset, size, 0, 0), 0,
+            timeoutPerMb(MD5_TIMEOUT_PER_MB, size),
+        )
+        return parseMd5Response(r.data)
     }
 
     // ---- 写入 ---------------------------------------------------------------
@@ -385,15 +401,8 @@ class EspLoader(private val io: SerialIo, private val log: (String) -> Unit) {
     }
 
     fun verify(offset: Int, data: ByteArray) {
-        val remote = try {
-            md5Region(offset, data.size)
-        } catch (e: EspException) {
-            if (e.message?.contains("0x64") == true) {
-                log("⚠ 设备不支持或未返回有效 MD5(0x64),已跳过写后 MD5 校验")
-                return
-            }
-            throw e
-        }
+        log("写入完成,正在做 MD5 校验(${data.size / 1048576 * 10 + 10} 秒内),请不要拔线…")
+        val remote = md5Region(offset, data.size)
         val local = Bytes.hex(MessageDigest.getInstance("MD5").digest(data))
         if (!remote.equals(local, ignoreCase = true)) {
             throw EspException("写后校验失败:设备 MD5=$remote,文件 MD5=$local")
