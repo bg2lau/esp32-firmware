@@ -298,22 +298,15 @@ class MainActivity : Activity() {
         appName = name
         val d = info.desc
         val sb = StringBuilder()
-        sb.append("来源: ").append(origin).append('
-')
-        sb.append("app 镜像: ").append(data.size).append(" 字节 (").append(fmtSize(data.size)).append(")
-")
+        sb.append("来源: ").append(origin).append('\n')
+        sb.append("app 镜像: ").append(data.size).append(" 字节 (").append(fmtSize(data.size)).append(")\n")
         if (d != null) {
-            sb.append("项目: ").append(d.project).append('
-')
-            sb.append("版本: ").append(d.version).append("   编译: ").append(d.date).append(' ').append(d.time).append('
-')
+            sb.append("项目: ").append(d.project).append('\n')
+            sb.append("版本: ").append(d.version).append("   编译: ").append(d.date).append(' ').append(d.time).append('\n')
         }
-        sb.append("芯片: ").append(if (info.chipId == EspImage.CHIP_ESP32C3) "ESP32-C3" else "chip id ${info.chipId}(不是 ESP32-C3!)").append('
-')
-        sb.append("完整性: ").append(info.verifyError ?: "校验通过").append('
-')
-        for (n in info.notes) sb.append("· ").append(n).append('
-')
+        sb.append("芯片: ").append(if (info.chipId == EspImage.CHIP_ESP32C3) "ESP32-C3" else "chip id ${info.chipId}(不是 ESP32-C3!)").append('\n')
+        sb.append("完整性: ").append(info.verifyError ?: "校验通过").append('\n')
+        for (n in info.notes) sb.append("· ").append(n).append('\n')
         fwInfo.text = sb.toString().trimEnd()
         rebuildSlots()
         refreshButtons()
