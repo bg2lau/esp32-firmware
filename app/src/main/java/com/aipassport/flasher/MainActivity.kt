@@ -280,7 +280,8 @@ class MainActivity : Activity() {
 
     private fun log(msg: String) {
         runOnUiThread {
-            logView.append(timeFmt.format(Date()) + "  " + msg + "\n")
+            logView.append(timeFmt.format(Date()) + "  " + msg + "
+")
             logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
         }
     }
@@ -297,15 +298,22 @@ class MainActivity : Activity() {
         appName = name
         val d = info.desc
         val sb = StringBuilder()
-        sb.append("来源: ").append(origin).append('\n')
-        sb.append("app 镜像: ").append(data.size).append(" 字节 (").append(fmtSize(data.size)).append(")\n")
+        sb.append("来源: ").append(origin).append('
+')
+        sb.append("app 镜像: ").append(data.size).append(" 字节 (").append(fmtSize(data.size)).append(")
+")
         if (d != null) {
-            sb.append("项目: ").append(d.project).append('\n')
-            sb.append("版本: ").append(d.version).append("   编译: ").append(d.date).append(' ').append(d.time).append('\n')
+            sb.append("项目: ").append(d.project).append('
+')
+            sb.append("版本: ").append(d.version).append("   编译: ").append(d.date).append(' ').append(d.time).append('
+')
         }
-        sb.append("芯片: ").append(if (info.chipId == EspImage.CHIP_ESP32C3) "ESP32-C3" else "chip id ${info.chipId}(不是 ESP32-C3!)").append('\n')
-        sb.append("完整性: ").append(info.verifyError ?: "校验通过").append('\n')
-        for (n in info.notes) sb.append("· ").append(n).append('\n')
+        sb.append("芯片: ").append(if (info.chipId == EspImage.CHIP_ESP32C3) "ESP32-C3" else "chip id ${info.chipId}(不是 ESP32-C3!)").append('
+')
+        sb.append("完整性: ").append(info.verifyError ?: "校验通过").append('
+')
+        for (n in info.notes) sb.append("· ").append(n).append('
+')
         fwInfo.text = sb.toString().trimEnd()
         rebuildSlots()
         refreshButtons()
@@ -529,9 +537,13 @@ class MainActivity : Activity() {
             log("✘ 固件 ${fmtSize(data.size)} 超过槽位容量 ${fmtSize(slot.size)}")
             return
         }
-        val msg = "把「$appName」(${fmtSize(data.size)})写入 ${slot.label}\n" +
-            "地址 ${hex(slot.offset)} ~ ${hex(slot.offset + data.size)}\n" +
-            "布局: ${layout.title}(${layoutSource})\n\n" +
+        val msg = "把「$appName」(${fmtSize(data.size)})写入 ${slot.label}
+" +
+            "地址 ${hex(slot.offset)} ~ ${hex(slot.offset + data.size)}
+" +
+            "布局: ${layout.title}(${layoutSource})
+
+" +
             "只改写这一个槽位,不碰切换器和另一个槽位。刷写期间不要拔线。"
         AlertDialog.Builder(this)
             .setTitle("确认刷入")
@@ -558,17 +570,28 @@ class MainActivity : Activity() {
                     loader.attachFlash()
 
                     // 写之前再核对一次设备分区表,避免按错布局写到别处
-                    val md5 = loader.md5Region(Layouts.TABLE_OFFSET, Layouts.TABLE_BYTES)
-                    val detected = Layouts.byMd5(md5)
-                    if (detected == null) {
-                        if (!force) {
-                            throw IllegalStateException("无法识别设备的分区布局(分区表 MD5 $md5),为避免写错位置已中止。可勾选高级选项强制写入。")
+                    val md5 = try {
+                        loader.md5Region(Layouts.TABLE_OFFSET, Layouts.TABLE_BYTES)
+                    } catch (e: EspException) {
+                        if (force && e.message?.contains("0x64") == true) {
+                            log("⚠ 分区表 MD5 读取失败(0x64),按高级选项跳过核对并写入「${chosen.title}」")
+                            null
+                        } else {
+                            throw e
                         }
-                        log("⚠ 分区布局未识别,按所选布局「${chosen.title}」强制写入")
-                    } else if (detected.id != chosen.id) {
-                        throw IllegalStateException("设备分区布局是「${detected.title}」,与所选「${chosen.title}」不一致,已中止。请在布局里改选后重试。")
-                    } else {
-                        log("布局核对通过: ${detected.title}")
+                    }
+                    if (md5 != null) {
+                        val detected = Layouts.byMd5(md5)
+                        if (detected == null) {
+                            if (!force) {
+                                throw IllegalStateException("无法识别设备的分区布局(分区表 MD5 $md5),为避免写错位置已中止。可勾选高级选项强制写入。")
+                            }
+                            log("⚠ 分区布局未识别,按所选布局「${chosen.title}」强制写入")
+                        } else if (detected.id != chosen.id) {
+                            throw IllegalStateException("设备分区布局是「${detected.title}」,与所选「${chosen.title}」不一致,已中止。请在布局里改选后重试。")
+                        } else {
+                            log("布局核对通过: ${detected.title}")
+                        }
                     }
 
                     log("写入 ${slot.label} @${hex(slot.offset)},${data.size} 字节…")
