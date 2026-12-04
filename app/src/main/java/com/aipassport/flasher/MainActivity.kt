@@ -280,8 +280,7 @@ class MainActivity : Activity() {
 
     private fun log(msg: String) {
         runOnUiThread {
-            logView.append(timeFmt.format(Date()) + "  " + msg + "
-")
+            logView.append(timeFmt.format(Date()) + "  " + msg + "\n")
             logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
         }
     }
@@ -530,13 +529,9 @@ class MainActivity : Activity() {
             log("✘ 固件 ${fmtSize(data.size)} 超过槽位容量 ${fmtSize(slot.size)}")
             return
         }
-        val msg = "把「$appName」(${fmtSize(data.size)})写入 ${slot.label}
-" +
-            "地址 ${hex(slot.offset)} ~ ${hex(slot.offset + data.size)}
-" +
-            "布局: ${layout.title}(${layoutSource})
-
-" +
+        val msg = "把「$appName」(${fmtSize(data.size)})写入 ${slot.label}\n" +
+            "地址 ${hex(slot.offset)} ~ ${hex(slot.offset + data.size)}\n" +
+            "布局: ${layout.title}(${layoutSource})\n\n" +
             "只改写这一个槽位,不碰切换器和另一个槽位。刷写期间不要拔线。"
         AlertDialog.Builder(this)
             .setTitle("确认刷入")
